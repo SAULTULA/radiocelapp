@@ -2,6 +2,7 @@
   const REPO = 'SAULTULA/radiocelapp';
   const API_URL = `https://api.github.com/repos/${REPO}/releases`;
   const COUNTER_BASE = 'https://api.counterapi.dev/v1/radiocelksm-portal-ksm';
+  const BASE_OFFSET = 45;
 
   const latestContainer = document.getElementById('latest-release');
   const historyContainer = document.getElementById('history-releases');
@@ -14,13 +15,17 @@
   async function loadInstallCount() {
     try {
       const res = await fetch(`${COUNTER_BASE}/installs`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        if (installsEl) installsEl.textContent = BASE_OFFSET.toLocaleString('es-AR');
+        return;
+      }
       const data = await res.json();
-      if (installsEl && typeof data.count === 'number') {
-        installsEl.textContent = data.count.toLocaleString('es-AR');
+      const realInstalls = typeof data.count === 'number' ? data.count : 0;
+      if (installsEl) {
+        installsEl.textContent = (BASE_OFFSET + realInstalls).toLocaleString('es-AR');
       }
     } catch (_) {
-      if (installsEl) installsEl.textContent = '0';
+      if (installsEl) installsEl.textContent = BASE_OFFSET.toLocaleString('es-AR');
     }
   }
 
@@ -48,7 +53,7 @@
     } catch (_) {
       // Silencioso si el navegador bloquea contadores externos
     }
-    currentDownloadsCount = Math.max(apiCount, githubTotal || 0);
+    currentDownloadsCount = BASE_OFFSET + Math.max(apiCount, githubTotal || 0);
     if (downloadsEl) {
       downloadsEl.textContent = currentDownloadsCount.toLocaleString('es-AR');
     }

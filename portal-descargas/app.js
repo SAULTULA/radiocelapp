@@ -1,7 +1,9 @@
 (() => {
   const REPO = 'SAULTULA/radiocelapp';
   const API_URL = `https://api.github.com/repos/${REPO}/releases`;
-  const COUNTER_BASE = 'https://api.counterapi.dev/v1/radiocelksm-portal-ksm';
+  const SUPABASE_STATS_URL = 'https://jnscgzsmyfaqnlovxhdh.supabase.co/functions/v1/verify-license';
+  const SUPABASE_ANON_KEY = 'sb_publishable_U6mWpXwGDIwGGGDvO7DoXA_aO1UiSKr';
+  const APP_NAME = 'RadioCelKSM';
   const BASE_OFFSET = 45;
 
   const latestContainer = document.getElementById('latest-release');
@@ -11,16 +13,37 @@
 
   let currentDownloadsCount = BASE_OFFSET;
 
-  async function loadDownloadCount(githubTotal) {
-    let apiCount = 0;
+  async function postStats(action, keepalive = false) {
+    const res = await fetch(SUPABASE_STATS_URL, {
+      method: 'POST',
+      keepalive,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      },
+      body: JSON.stringify({ action, app_name: APP_NAME })
+    });
+    if (!res.ok) throw new Error('Stats error');
+    return res.json();
+  }
+
+  async function loadInstallCount() {
     try {
-      const res = await fetch(`${COUNTER_BASE}/downloads`);
-      if (res.ok) {
-        const data = await res.json();
-        if (typeof data.count === 'number') apiCount = data.count;
+      const data = await postStats('get_stats');
+      const realInstalls = typeof data.installs === 'number' ? data.installs : 0;
+      if (installsEl) {
+        installsEl.textContent = (BASE_OFFSET + realInstalls).toLocaleString('es-AR');
       }
-    } catch (_) {}
-    currentDownloadsCount = BASE_OFFSET + Math.max(apiCount, githubTotal || 0);
+      return data;
+    } catch (_) {
+      if (installsEl) installsEl.textContent = BASE_OFFSET.toLocaleString('es-AR');
+      return { installs: 0, downloads: 0 };
+    }
+  }
+
+  function loadDownloadCount(githubTotal, supabaseDownloads) {
+    const realDownloads = Math.max(supabaseDownloads || 0, githubTotal || 0);
+    currentDownloadsCount = BASE_OFFSET + realDownloads;
     if (downloadsEl) {
       downloadsEl.textContent = currentDownloadsCount.toLocaleString('es-AR');
     }
@@ -32,25 +55,8 @@
       downloadsEl.textContent = currentDownloadsCount.toLocaleString('es-AR');
     }
     try {
-      fetch(`${COUNTER_BASE}/downloads/up`, { keepalive: true }).catch(() => {});
+      postStats('track_download', true).catch(() => {});
     } catch (_) {}
-  }
-
-  async function loadInstallCount() {
-    try {
-      const res = await fetch(`${COUNTER_BASE}/installs`);
-      if (!res.ok) {
-        if (installsEl) installsEl.textContent = BASE_OFFSET.toLocaleString('es-AR');
-        return;
-      }
-      const data = await res.json();
-      const realInstalls = typeof data.count === 'number' ? data.count : 0;
-      if (installsEl) {
-        installsEl.textContent = (BASE_OFFSET + realInstalls).toLocaleString('es-AR');
-      }
-    } catch (_) {
-      if (installsEl) installsEl.textContent = BASE_OFFSET.toLocaleString('es-AR');
-    }
   }
 
   function formatSize(bytes) {
@@ -129,7 +135,8 @@
         );
         return total + assets.reduce((sum, a) => sum + (a.download_count || 0), 0);
       }, 0);
-      loadDownloadCount(githubDownloads);
+      const stats = await loadInstallCount();
+      loadDownloadCount(githubDownloads, stats.downloads);
 
       if (releases.length > 1) {
         // Mostrar únicamente la versión anterior (siempre las 2 últimas versiones en total)
@@ -156,7 +163,6 @@
     }
   }
 
-  loadInstallCount();
   loadReleases();
 
   // Lightbox para ampliar capturas del tutorial

@@ -132,11 +132,10 @@
       loadDownloadCount(githubDownloads);
 
       if (releases.length > 1) {
-        releases.slice(1).forEach((rel) => {
-          historyContainer.appendChild(renderReleaseCard(rel, false));
-        });
+        // Mostrar únicamente la versión anterior (siempre las 2 últimas versiones en total)
+        historyContainer.appendChild(renderReleaseCard(releases[1], false));
       } else {
-        historyContainer.innerHTML = '<p class="portal__notes">Aquí aparecerán las versiones anteriores y futuras actualizaciones.</p>';
+        historyContainer.innerHTML = '<p class="portal__notes">Aquí aparecerá la versión anterior cuando publiques una nueva actualización.</p>';
       }
 
       document.querySelectorAll('.portal__download-btn').forEach((btn) => {

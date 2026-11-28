@@ -1,9 +1,54 @@
 (() => {
   const REPO = 'SAULTULA/radiocelapp';
   const API_URL = `https://api.github.com/repos/${REPO}/releases`;
+  const COUNTER_BASE = 'https://api.counterapi.dev/v1/radiocelksm-portal-ksm';
 
   const latestContainer = document.getElementById('latest-release');
   const historyContainer = document.getElementById('history-releases');
+  const visitsEl = document.getElementById('stat-visits');
+  const downloadsEl = document.getElementById('stat-downloads');
+
+  let currentDownloadsCount = 0;
+
+  async function trackPageVisit() {
+    try {
+      const res = await fetch(`${COUNTER_BASE}/visits/up`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (visitsEl && typeof data.count === 'number') {
+        visitsEl.textContent = data.count.toLocaleString('es-AR');
+      }
+    } catch (_) {
+      if (visitsEl) visitsEl.textContent = '1';
+    }
+  }
+
+  async function loadDownloadCount(githubTotal) {
+    let apiCount = 0;
+    try {
+      const res = await fetch(`${COUNTER_BASE}/downloads`);
+      if (res.ok) {
+        const data = await res.json();
+        if (typeof data.count === 'number') apiCount = data.count;
+      }
+    } catch (_) {
+      // Silencioso si el navegador bloquea contadores externos
+    }
+    currentDownloadsCount = Math.max(apiCount, githubTotal || 0);
+    if (downloadsEl) {
+      downloadsEl.textContent = currentDownloadsCount.toLocaleString('es-AR');
+    }
+  }
+
+  function registerDownloadClick() {
+    currentDownloadsCount += 1;
+    if (downloadsEl) {
+      downloadsEl.textContent = currentDownloadsCount.toLocaleString('es-AR');
+    }
+    try {
+      fetch(`${COUNTER_BASE}/downloads/up`, { keepalive: true }).catch(() => {});
+    } catch (_) {}
+  }
 
   function formatSize(bytes) {
     if (!bytes) return '';
@@ -75,6 +120,14 @@
 
       latestContainer.appendChild(renderReleaseCard(releases[0], true));
 
+      const githubDownloads = releases.reduce((total, rel) => {
+        const assets = (rel.assets || []).filter((a) =>
+          a.name.toLowerCase().endsWith('.apk')
+        );
+        return total + assets.reduce((sum, a) => sum + (a.download_count || 0), 0);
+      }, 0);
+      loadDownloadCount(githubDownloads);
+
       if (releases.length > 1) {
         releases.slice(1).forEach((rel) => {
           historyContainer.appendChild(renderReleaseCard(rel, false));
@@ -82,6 +135,10 @@
       } else {
         historyContainer.innerHTML = '<p class="portal__notes">Aquí aparecerán las versiones anteriores y futuras actualizaciones.</p>';
       }
+
+      document.querySelectorAll('.portal__download-btn').forEach((btn) => {
+        btn.addEventListener('click', registerDownloadClick);
+      });
     } catch (err) {
       latestContainer.innerHTML = `
         <article class="portal__card">
@@ -97,6 +154,7 @@
     }
   }
 
+  trackPageVisit();
   loadReleases();
 
   // Lightbox para ampliar capturas del tutorial

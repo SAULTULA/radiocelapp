@@ -7,8 +7,22 @@
   const historyContainer = document.getElementById('history-releases');
   const visitsEl = document.getElementById('stat-visits');
   const downloadsEl = document.getElementById('stat-downloads');
+  const installsEl = document.getElementById('stat-installs');
 
   let currentDownloadsCount = 0;
+
+  async function loadInstallCount() {
+    try {
+      const res = await fetch(`${COUNTER_BASE}/installs`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (installsEl && typeof data.count === 'number') {
+        installsEl.textContent = data.count.toLocaleString('es-AR');
+      }
+    } catch (_) {
+      if (installsEl) installsEl.textContent = '0';
+    }
+  }
 
   async function trackPageVisit() {
     try {
@@ -155,6 +169,7 @@
   }
 
   trackPageVisit();
+  loadInstallCount();
   loadReleases();
 
   // Lightbox para ampliar capturas del tutorial

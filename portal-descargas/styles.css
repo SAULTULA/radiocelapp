@@ -67,7 +67,7 @@ body {
 
 .portal__stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-sm);
 }
 
@@ -97,6 +97,10 @@ body {
 
 .portal__stat-value--accent {
   color: var(--color-success);
+}
+
+.portal__stat-value--warn {
+  color: var(--color-warning);
 }
 
 @media (max-width: 560px) {

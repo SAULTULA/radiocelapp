@@ -32,7 +32,8 @@
           .map(
             (asset) => `
           <a class="portal__download-btn ${isLatest ? '' : 'portal__download-btn--secondary'}"
-             href="${asset.browser_download_url}">
+             href="${asset.browser_download_url}"
+             download="${asset.name}">
             ⬇ Descargar ${asset.name} (${formatSize(asset.size)})
           </a>`
           )
@@ -97,5 +98,21 @@
   }
 
   loadReleases();
+
+  // Lightbox para ampliar capturas del tutorial
+  const lightbox = document.getElementById('portal-lightbox');
+  const lightboxImg = document.getElementById('portal-lightbox-img');
+  if (lightbox && lightboxImg) {
+    document.querySelectorAll('.portal__step-img').forEach((img) => {
+      img.addEventListener('click', () => {
+        lightboxImg.src = img.src;
+        lightboxImg.alt = img.alt;
+        lightbox.classList.add('portal__lightbox--open');
+      });
+    });
+    lightbox.addEventListener('click', () => {
+      lightbox.classList.remove('portal__lightbox--open');
+    });
+  }
 })();
 

@@ -6,11 +6,35 @@
 
   const latestContainer = document.getElementById('latest-release');
   const historyContainer = document.getElementById('history-releases');
-  const visitsEl = document.getElementById('stat-visits');
   const downloadsEl = document.getElementById('stat-downloads');
   const installsEl = document.getElementById('stat-installs');
 
-  let currentDownloadsCount = 0;
+  let currentDownloadsCount = BASE_OFFSET;
+
+  async function loadDownloadCount(githubTotal) {
+    let apiCount = 0;
+    try {
+      const res = await fetch(`${COUNTER_BASE}/downloads`);
+      if (res.ok) {
+        const data = await res.json();
+        if (typeof data.count === 'number') apiCount = data.count;
+      }
+    } catch (_) {}
+    currentDownloadsCount = BASE_OFFSET + Math.max(apiCount, githubTotal || 0);
+    if (downloadsEl) {
+      downloadsEl.textContent = currentDownloadsCount.toLocaleString('es-AR');
+    }
+  }
+
+  function registerDownloadClick() {
+    currentDownloadsCount += 1;
+    if (downloadsEl) {
+      downloadsEl.textContent = currentDownloadsCount.toLocaleString('es-AR');
+    }
+    try {
+      fetch(`${COUNTER_BASE}/downloads/up`, { keepalive: true }).catch(() => {});
+    } catch (_) {}
+  }
 
   async function loadInstallCount() {
     try {
@@ -27,46 +51,6 @@
     } catch (_) {
       if (installsEl) installsEl.textContent = BASE_OFFSET.toLocaleString('es-AR');
     }
-  }
-
-  async function trackPageVisit() {
-    try {
-      const res = await fetch(`${COUNTER_BASE}/visits/up`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (visitsEl && typeof data.count === 'number') {
-        visitsEl.textContent = data.count.toLocaleString('es-AR');
-      }
-    } catch (_) {
-      if (visitsEl) visitsEl.textContent = '1';
-    }
-  }
-
-  async function loadDownloadCount(githubTotal) {
-    let apiCount = 0;
-    try {
-      const res = await fetch(`${COUNTER_BASE}/downloads`);
-      if (res.ok) {
-        const data = await res.json();
-        if (typeof data.count === 'number') apiCount = data.count;
-      }
-    } catch (_) {
-      // Silencioso si el navegador bloquea contadores externos
-    }
-    currentDownloadsCount = BASE_OFFSET + Math.max(apiCount, githubTotal || 0);
-    if (downloadsEl) {
-      downloadsEl.textContent = currentDownloadsCount.toLocaleString('es-AR');
-    }
-  }
-
-  function registerDownloadClick() {
-    currentDownloadsCount += 1;
-    if (downloadsEl) {
-      downloadsEl.textContent = currentDownloadsCount.toLocaleString('es-AR');
-    }
-    try {
-      fetch(`${COUNTER_BASE}/downloads/up`, { keepalive: true }).catch(() => {});
-    } catch (_) {}
   }
 
   function formatSize(bytes) {
@@ -173,7 +157,6 @@
     }
   }
 
-  trackPageVisit();
   loadInstallCount();
   loadReleases();
 
